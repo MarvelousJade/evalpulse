@@ -6,6 +6,47 @@ Record observations separately from hypotheses and hypothetical consequences. Lo
 
 Implementation records below do not establish what the project owner personally investigated or learned. Personal investigation notes have a separate section for the owner to complete. Intentionally introduced defects must be explicitly identified and must not be attributed to the implementation branch.
 
+## Patch Next.js 16.4.6 after a second round of advisories — 2026-12-07 UTC
+
+### Problem and reproduction
+
+CI run `47730657480` for a docs-only pull request (revision `886b381`) failed `web-check` at
+`node scripts/audit-production.mjs`. The change touched no code, so the failure had to come from
+advisory data. Python and PostgreSQL jobs passed; Compose and container jobs were skipped because
+they depend on `web-check`.
+
+Locally, the production audit on `main`'s lockfile exited 1 for `next`. The registry listed seven
+moderate advisories covering versions up to 16.4.4: GHSA-mfr8-8qww-v76h, GHSA-vc7v-qv4w-wrv8,
+GHSA-7qx7-33qx-rqx2, GHSA-f3mh-rxg3-f5g2, GHSA-pc58-hwjq-p385, GHSA-rhh4-g77r-r9qj and
+GHSA-vvgp-ww4w-46vf (cache disclosure and poisoning with `use cache`, image-optimizer SVG bypass,
+Edge runtime cookie exposure, response injection when forwarding fetched responses). This is an
+audit finding, not demonstrated exploitability or evidence of compromise.
+
+### Root cause, fix, and tradeoffs
+
+Same pattern as the October entry below: the 16.4.3 pin was clean when chosen and became vulnerable
+when new advisories were published. `npm view` showed 16.4.5, 16.4.6 and 16.5.0 as available.
+Chose the 16.4.6 patch release, the newest in the pinned minor line, over the 16.5.0 minor release
+to keep the change a patch update. Aligned both Next.js pins and `eslint-config-next` at 16.4.6 and
+refreshed the lockfile with `npm install`. Kept the audit gate and its tests unchanged.
+
+The full audit still reports 11 development package records (one critical `cross-spawn`, one high
+`zod`, nine moderate in the typescript-eslint, Vitest and `minimatch` chains). They are outside the
+production gate and this focused patch. Do not describe the full audit as clean.
+
+### Verification
+
+Windows, Node 22.23.3, npm 12.2.0: before the change, `node scripts/audit-production.mjs` failed on
+`next`. After it, `npm ci`, six audit-policy tests, production audit (zero vulnerabilities),
+workspace lint and typing, five client tests, and the Next.js 16.4.6 webpack build passed. No Python,
+Docker, browser or live deployment checks were rerun; hosted CI success requires a fresh run.
+
+### Lesson and provenance
+
+A pinned framework needs repeated patching as advisories arrive; the audit gate caught this on an
+unrelated docs PR, which is the gate working as intended. Provenance: newly published dependency
+advisories against an existing pin, not an intentionally introduced defect or a production incident.
+
 ## Restore the production dependency audit after new Next.js advisories
 
 ### Problem and reproduction
