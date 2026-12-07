@@ -1,5 +1,23 @@
 # Verification
 
+## Next.js 16.4.6 audit remediation — 2026-12-07 UTC
+
+CI run `47730657480` (docs-only PR, revision `886b381`) failed `web-check` at the production
+dependency audit: seven new moderate Next.js advisories cover 16.0.0 through 16.4.4, including the
+pinned 16.4.3. Python and PostgreSQL jobs passed. Locally reproduced the rejection on `main`'s
+lockfile, updated both Next.js pins and `eslint-config-next` to the 16.4.6 patch release, and
+refreshed the lockfile without changing audit policy.
+
+On Windows/Node 22.23.3/npm 12.2.0: `npm ci`, six audit-policy tests, production audit (zero
+vulnerabilities), workspace lint, workspace typing, five client tests, and the optimized Next.js
+16.4.6 webpack build passed. A separate full audit still fails with 11 development package records
+(down from 12; `next` removed): one critical (`cross-spawn`), one high (`zod`), and nine moderate in
+the typescript-eslint, Vitest and `minimatch` chains. This is not a clean full audit. Local npm
+blocked the `unrs-resolver` postinstall under its allowScripts policy; lint and build still passed.
+
+This is local verification, not a successful hosted CI run or a verified deployment. No Python,
+Docker, browser, or live model checks were rerun for this dependency-only fix.
+
 ## Next.js audit remediation
 
 CI run `40240837113` failed the production dependency audit for Next.js 16.4.0; lint, typing,
